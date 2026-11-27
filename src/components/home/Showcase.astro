@@ -384,6 +384,18 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
       min-height: 44px;
     }
 
+    .show__about {
+      top: calc(100% + 0.4rem);
+      right: calc(var(--gutter) * -1);
+      width: 100vw;
+      padding: 1.1rem var(--gutter);
+      background: var(--color-white);
+    }
+
+    .show__about-row {
+      grid-template-columns: 5.5em 1fr;
+    }
+
     .show__filters {
       grid-area: filters;
     }
