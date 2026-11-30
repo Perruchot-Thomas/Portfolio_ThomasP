@@ -42,7 +42,7 @@ const en = {
       "VISUAL EXPERIMENTATION,",
       "AND BOLD TYPOGRAPHY."
     ],
-    tools: ["Affinity", "Figma", "Photoshop", "Cavalry"]
+    tools: ["Affinity", "Figma", "Photoshop", "Cavalry", "Claude Pro"]
   },
   projects: {
     blurb: "how i build my projects, from first sketch to final texture and beyond.",
@@ -287,7 +287,7 @@ const fr: typeof en = {
       "L'EXPÉRIMENTATION VISUELLE,",
       "ET LA TYPOGRAPHIE AUDACIEUSE."
     ],
-    tools: ["Affinity", "Figma", "Photoshop", "Cavalry"]
+    tools: ["Affinity", "Figma", "Photoshop", "Cavalry", "Claude Pro"]
   },
   projects: {
     blurb: "comment je construis mes projets, du premier croquis à la texture finale, et au-delà.",
