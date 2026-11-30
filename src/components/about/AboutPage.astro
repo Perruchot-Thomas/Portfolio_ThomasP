@@ -106,6 +106,7 @@ const items = await Promise.all(
     <p class="me__small me__grey">{ui.showcase.status[0]}</p>
     <p class="me__small me__item">• {ui.showcase.status[1]}</p>
     <a class="me__small me__cta" href={localePath(lang, "/contact")}>[ {ui.footer.internshipLink} ↗ ]</a>
+    <a class="me__small me__cv" href="/cv-thomas-perruchot.pdf" download="CV-Thomas-Perruchot.pdf">[ {ui.cta.cv} ↓ ]</a>
     {email && <a class="me__small me__grey" href={email.href}>{email.label}</a>}
   </div>
 
@@ -190,6 +191,12 @@ const items = await Promise.all(
     grid-area: hint;
     align-self: end;
     justify-self: center;
+  }
+
+  .me__cv {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   .me__area--status {
