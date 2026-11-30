@@ -520,6 +520,11 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
     let startTilt = 0;
     let lastX = 0;
     let lastMove = 0;
+    let dragPos = 0;
+    let dragTilt = 0;
+    let lastTime = performance.now();
+    let ringWritten = "";
+    const written = new Map<HTMLElement, string>();
 
     const measure = () => {
       const width = window.innerWidth;
@@ -564,30 +569,42 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
       switching = window.setTimeout(() => show.classList.remove("is-switching"), 900);
     };
 
-    const frame = () => {
-      if (!dragging) {
+    const frame = (now: number) => {
+      const dt = clamp((now - lastTime) / 16.667, 0.25, 3);
+      lastTime = now;
+      const ease = (rate: number) => 1 - Math.pow(1 - rate, dt);
+
+      if (dragging) {
+        pos += (dragPos - pos) * ease(0.4);
+        tilt += (dragTilt - tilt) * ease(0.25);
+      } else {
         if (goal !== null) {
-          pos += (goal - pos) * (reduced ? 1 : 0.12);
+          pos += (goal - pos) * (reduced ? 1 : ease(0.12));
           velocity = 0;
           if (Math.abs(goal - pos) < 0.001) {
             pos = goal;
             goal = null;
           }
         } else {
-          pos += velocity;
-          velocity *= 0.93;
+          pos += velocity * dt;
+          velocity *= Math.pow(0.93, dt);
           if (Math.abs(velocity) < 0.02) {
-            pos += (Math.round(pos) - pos) * 0.05;
+            pos += (Math.round(pos) - pos) * ease(0.05);
             if (Math.abs(velocity) < 0.00003) velocity = 0;
           }
         }
-        tilt += (0 - tilt) * 0.08;
+        tilt += (0 - tilt) * ease(0.08);
       }
-      ring.style.transform = `translateZ(${(-radius).toFixed(1)}px) rotateX(${tilt.toFixed(2)}deg)`;
 
-      const delta = pos - previous;
+      const ringValue = `translateZ(${(-radius).toFixed(1)}px) rotateX(${tilt.toFixed(2)}deg)`;
+      if (ringValue !== ringWritten) {
+        ring.style.transform = ringValue;
+        ringWritten = ringValue;
+      }
+
+      const delta = (pos - previous) / dt;
       previous = pos;
-      speed += (delta - speed) * 0.25;
+      speed += (delta - speed) * ease(0.2);
       const skew = clamp(speed * 55, -22, 22);
       const shrink = 1 - Math.min(Math.abs(speed) * 1.4, 0.14);
 
@@ -595,7 +612,11 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
         const d = count > 1 ? wrap(index - pos) : 0;
         const angle = d * (360 / Math.max(count, 1));
         const flip = Math.abs(angle) > 90 ? " scaleX(-1)" : "";
-        card.style.transform = `translate(-50%, -50%) rotateY(${angle.toFixed(2)}deg) translateZ(${radius.toFixed(1)}px) scale(${shrink.toFixed(3)}) skewX(${skew.toFixed(2)}deg)${flip}`;
+        const value = `translate(-50%, -50%) rotateY(${angle.toFixed(2)}deg) translateZ(${radius.toFixed(1)}px) scale(${shrink.toFixed(3)}) skewX(${skew.toFixed(2)}deg)${flip}`;
+        if (written.get(card) !== value) {
+          card.style.transform = value;
+          written.set(card, value);
+        }
       });
 
       if (count) setActive(modulo(Math.round(pos)));
@@ -649,7 +670,7 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
         event.stopPropagation();
         const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
         goal = null;
-        velocity += delta * 0.00028;
+        velocity = clamp(velocity + delta * 0.00028, -0.5, 0.5);
       },
       { passive: false }
     );
@@ -668,6 +689,8 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
       startY = event.clientY;
       startPos = pos;
       startTilt = tilt;
+      dragPos = pos;
+      dragTilt = tilt;
       lastMove = 0;
       stage.classList.add("is-dragging");
       stage.setPointerCapture(event.pointerId);
@@ -682,11 +705,11 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
       lastX = event.clientX;
       if (touch) {
         if (Math.abs(dy) > Math.abs(dx)) return;
-        pos = startPos - dx / step;
+        dragPos = startPos - dx / step;
         return;
       }
-      pos = startPos - dx / (step * 1.6);
-      tilt = clamp(startTilt - dy * 0.03, -14, 14);
+      dragPos = startPos - dx / (step * 1.6);
+      dragTilt = clamp(startTilt - dy * 0.03, -14, 14);
     });
 
     const release = (event: PointerEvent) => {
@@ -703,7 +726,7 @@ const filters = [{ key: "all", label: ui.projectsPage.all }, ...categories.map((
           goal = Math.round(startPos);
           return;
         }
-        let target = Math.round(pos);
+        let target = Math.round(dragPos);
         if (target === Math.round(startPos) && (Math.abs(lastMove) > 2 || Math.abs(dx) > step * 0.25)) target += dx < 0 ? 1 : -1;
         goal = target;
         return;
